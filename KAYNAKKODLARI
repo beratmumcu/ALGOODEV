@@ -1,0 +1,166 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h> // time() fonksiyonu için gerekli
+
+/* HAYATTA KALMA OYUNU */
+
+int main(int argc, char *argv[]) {
+    // time(NULL) ile rastgelelik tohumu ayarlanır
+    srand(time(NULL)); 
+    
+    int yemeksayisi, saglik, enerji, siginakdurumu;
+    char komut;
+    int oyun_devam = 1; // Oyun döngüsünü kontrol etmek için
+    
+    // Başlangıç değerleri
+    yemeksayisi = 5;
+    saglik = 100;
+    enerji = 100;
+    siginakdurumu = 0; // 0 yok, 1 var
+    
+    printf("--- HAYATTA KALMA OYUNU BASLADI ---\n");
+    printf("Amaciniz saglik ve enerjinizi koruyarak hayatta kalmak.\n");
+    
+    // Oyun döngüsü
+    do {
+        // --- DURUM EKRANI ---
+        printf("\n--- DURUM ---\n");
+        // HATA DÜZELTİLDİ: printf'te string ve ternary operator kullanımı düzeltildi.
+        printf("Saglik: %d | Yemek sayisi: %d | Enerji: %d | Siginak durumu: %s\n", 
+               saglik, yemeksayisi, enerji, siginakdurumu == 1 ? "VAR" : "YOK");
+        
+        // Ölen kontrolü
+        if (saglik <= 0) {
+            printf("\n--- OYUN BITTI ---\n");
+            printf("Sagliginiz sifirlandi. Hayatta kalamadiniz.\n");
+            oyun_devam = 0;
+            break; // Döngüden çık
+        }
+        
+        // Enerji ve Yemek eksikliğinden dolayı hasar
+        if (enerji <= 0) {
+            printf("Enerjiniz sifir! Yorgunluktan hasar aliyorsunuz.\n");
+            saglik -= 5;
+        }
+        if (yemeksayisi <= 0) {
+            printf("Yemek kalmadi! Acliktan hasar aliyorsunuz.\n");
+            saglik -= 5;
+        }
+
+        // ... önceki kod ...
+
+        printf("\n--- KOMUTLAR ---\n");
+        printf("A: Yemek Ara, S: Siginak Ara, R: Dinlen, E: Envanter Goruntule, F: Tehlike Serisi, X: Oyundan Cikis\n");
+        printf("Komut giriniz: ");
+
+        // *** GÜNCELLEME 1: Girdi okuma ve temizleme daha garantili yapıldı. ***
+        int c;
+        // Girdi arabelleğini temizle ve sadece ilk karakteri oku
+        if (scanf(" %c", &komut) != 1) { // Dikkat: %c'den önce boşluk var. Bu, whitespace (boşluk, sekme, yeni satır) karakterlerini atlar.
+             printf("Girdi okunamadi! Lutfen tekrar deneyin.\n");
+             continue;
+        }
+
+        // Kalan tüm karakterleri arabellekten temizle (Enter'a basıldıktan sonra kalanlar)
+        while ((c = getchar()) != '\n' && c != EOF);
+        
+        // *** GÜNCELLEME 2: Komutu Büyük Harfe Çevirme ***
+        // Komutu büyük harfe çevirme (toupper fonksiyonu yerine manuel kontrol)
+        if (komut >= 'a' && komut <= 'z') {
+            komut -= ('a' - 'A'); // 'a' - 'A' = 32'dir. Daha okunabilir bir kullanımdır.
+        }
+        
+        // ... switch (komut) kısmı aynı kalır ...
+        
+        // --- KOMUT İŞLEME ---
+        switch (komut) {
+            case 'A': // Yemek Arama
+                if (enerji < 10) {
+                    printf("Enerjiniz cok dusuk! Yemek arayacak gucunuz yok. Dinlenmelisiniz.\n");
+                } else {
+                    enerji -= 10;
+                    // HATA DÜZELTİLDİ: if koşulundaki fazla noktalı virgül (;) kaldırıldı
+                    // ve mantıksal koşul düzeltildi.
+                    if ((rand() % 100 < 50 && siginakdurumu == 1) || (rand() % 100 < 30 && siginakdurumu == 0)) {
+                        yemeksayisi += 1;
+                        printf("Basarili arama! 1 yemek buldunuz. (Enerji -10)\n");
+                    } else {
+                        printf("Arama basarisiz!\n");
+                        if (rand() % 100 < 30) {
+                            printf("YARALANDINIZ! Arama sirasinda kucuk bir kaza gecirdiniz.\n");
+                            saglik -= 5;
+                            if (saglik < 0) saglik = 0; // Sağlığı 0'ın altına düşürme
+                        }
+                    }
+                }
+                break;
+                
+            case 'S': // Siginak Arama
+                if (siginakdurumu == 1) {
+                    printf("Zaten bir siginaginiz bulunmakta.\n");
+                } else if (enerji < 30) {
+                    printf("Siginak aramak cok yorucu! Enerjiniz cok dusuk! Dinlenmelisiniz.\n");
+                } else {
+                    enerji -= 20;
+                    // Başarılı siginak bulma şansı %40
+                    if (rand() % 100 < 40) {
+                        siginakdurumu = 1;
+                        printf("Basarili arama! Bir siginak buldunuz ve kurdunuz. Artik daha guvendesiniz. (Enerji -20)\n");
+                    } else {
+                        printf("Siginak arama basarisiz oldu. Bosuna yoruldunuz. (Enerji -20)\n");
+                    }
+                }
+                break;
+
+            case 'R': // Dinlen
+                if (yemeksayisi < 1) {
+                    printf("Yemek yemeden dinlenmek yeterince etkili degil!\n");
+                    enerji += 10; // Az da olsa enerji kazan
+                    saglik += 2; // Çok az da olsa iyileş
+                } else {
+                    yemeksayisi -= 1;
+                    enerji = 100; // Enerji tam dolar
+                    saglik += 15; // Biraz iyileş
+                    if (saglik > 100) saglik = 100;
+                    printf("Yemek yiyerek dinlendiniz. Enerji tamamen doldu, saglik biraz artti. (Yemek -1)\n");
+                }
+                break;
+                
+            case 'E': // Envanter Görüntüle (Zaten Durumda var, bir kez daha gösterelim)
+                printf("--- ENVANTER ---\n");
+                printf("Yemek sayisi: %d\n", yemeksayisi);
+                printf("Siginak: %s\n", siginakdurumu == 1 ? "VAR" : "YOK");
+                break;
+
+            case 'F': // Tehlike Serisi
+                enerji -= 15; // Tehlike her zaman enerji harcar
+                if (enerji < 0) enerji = 0;
+
+                int tehlike_olasiligi = siginakdurumu == 1 ? 50 : 70; // Siginakta tehlike daha az
+                
+                if (rand() % 100 < tehlike_olasiligi) {
+                    int hasar = rand() % 15 + 5; // 5 ile 19 arası hasar
+                    printf("Tehlike ile karsilastiniz ve savasmak zorunda kaldiniz!\n");
+                    saglik -= hasar;
+                    printf("%d hasar aldiniz! (Enerji -15)\n", hasar);
+                    if (saglik < 0) saglik = 0;
+                } else {
+                    printf("Bolgeyi kontrol ettiniz, herhangi bir tehlike yoktu. (Enerji -15)\n");
+                }
+                break;
+
+            case 'X': // Oyundan Çıkış
+                printf("Oyundan cikiliyor...\n");
+                oyun_devam = 0;
+                break;
+                
+            default:
+                printf("Gecersiz komut! Lutfen gecerli bir komut giriniz.\n");
+                break;
+        }
+        
+    } while (oyun_devam); // oyun_devam 1 olduğu sürece devam et
+
+    printf("Iyi gunler dileriz!\n");
+    return 0;
+}
